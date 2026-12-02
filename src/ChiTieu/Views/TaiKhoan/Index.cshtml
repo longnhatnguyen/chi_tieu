@@ -5,6 +5,20 @@
     int me = ViewBag.UserId;
 }
 <partial name="_CauHinhTabs" />
+<div class="card p-3 mb-3" id="khoiTB">
+    @Html.AntiForgeryToken()
+    <div class="d-flex justify-content-between align-items-center gap-2">
+        <div>
+            <h6 class="m-0"><i class="bi bi-bell"></i> Thông báo trên máy này</h6>
+            <small class="text-muted" id="tbTrangThai">Đang kiểm tra…</small>
+        </div>
+        <div class="d-flex gap-1">
+            <button type="button" class="btn btn-sm btn-primary" id="tbBat" hidden><i class="bi bi-bell"></i> Bật</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" id="tbThu" hidden>Gửi thử</button>
+            <button type="button" class="btn btn-sm btn-link text-danger" id="tbTat" hidden>Tắt</button>
+        </div>
+    </div>
+</div>
 <div class="card p-3 mb-3">
     <div class="d-flex justify-content-between align-items-center mb-2">
         <h6 class="m-0">Tài khoản đăng nhập</h6>
@@ -41,3 +55,46 @@
         <div class="col-12 col-md-2"><button class="btn btn-primary w-100"><i class="bi bi-plus"></i> Thêm</button></div>
     </form>
 </div>
+
+@section Scripts {
+<script>
+(() => {
+    const $ = id => document.getElementById(id);
+    const tt = $('tbTrangThai'), bat = $('tbBat'), tat = $('tbTat'), thu = $('tbThu');
+    const token = document.querySelector('#khoiTB input[name=__RequestVerificationToken]').value;
+    const post = (url, body) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'RequestVerificationToken': token }, body: body ? JSON.stringify(body) : null });
+    const b64 = s => { const p = '='.repeat((4 - s.length % 4) % 4); const r = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(r, c => c.charCodeAt(0)); };
+    const dto = sub => { const j = sub.toJSON(); return { endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth }; };
+    const hien = (msg, b, t) => { tt.textContent = msg; bat.hidden = !b; tat.hidden = thu.hidden = !t; };
+
+    async function kiemTra() {
+        if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+            const ios = /iPhone|iPad/.test(navigator.userAgent);
+            return hien(ios && !navigator.standalone ? 'Trên iPhone: mở app từ icon ở Màn hình chính (iOS 16.4+) để bật thông báo.' : 'Trình duyệt này không hỗ trợ thông báo.', false, false);
+        }
+        if (Notification.permission === 'denied') return hien('Đã chặn thông báo. Vào Cài đặt > Thông báo để cho phép lại.', false, false);
+        const reg = await navigator.serviceWorker.ready;
+        const sub = await reg.pushManager.getSubscription();
+        if (sub) { await post('/Push/Subscribe', dto(sub)); hien('Đang bật: sẽ báo khi người kia thêm giao dịch.', false, true); }
+        else hien('Chưa bật trên máy này.', true, false);
+    }
+    bat.onclick = async () => {
+        try {
+            if (await Notification.requestPermission() !== 'granted') return kiemTra();
+            const key = await (await fetch('/Push/PublicKey')).text();
+            const reg = await navigator.serviceWorker.ready;
+            const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(key) });
+            if (!(await post('/Push/Subscribe', dto(sub))).ok) throw new Error('Lưu đăng ký thất bại');
+            kiemTra();
+        } catch (e) { hien('Không bật được: ' + e.message, true, false); }
+    };
+    tat.onclick = async () => {
+        const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription();
+        if (sub) { await post('/Push/Unsubscribe', dto(sub)); await sub.unsubscribe(); }
+        kiemTra();
+    };
+    thu.onclick = async () => { const r = await post('/Push/Test'); tt.textContent = r.ok ? 'Đã gửi thử, chờ vài giây…' : 'Gửi thử lỗi: ' + await r.text(); };
+    kiemTra();
+})();
+</script>
+}

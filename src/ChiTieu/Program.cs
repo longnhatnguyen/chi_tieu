@@ -21,6 +21,9 @@ builder.Services.AddDbContext<AppDbContext>(o =>
     o.UseSqlite(builder.Configuration.GetConnectionString("Default") ?? "Data Source=chitieu.db"));
 builder.Services.AddSingleton(authKey);
 builder.Services.AddScoped<TokenService>();
+builder.Services.AddSingleton(new VapidKeys(dataDir));
+builder.Services.AddScoped<PushService>();
+builder.Services.AddHttpContextAccessor();
 builder.Services.AddDataProtection()
     .PersistKeysToFileSystem(new DirectoryInfo(Path.Combine(dataDir, "keys")))
     .SetApplicationName("ChiTieu");

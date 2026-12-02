@@ -16,6 +16,8 @@ public class AppDbContext : DbContext
 
 	public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
 
+	public DbSet<PushSub> PushSubs => Set<PushSub>();
+
 	public AppDbContext(DbContextOptions<AppDbContext> options)
 		: base(options)
 	{
@@ -39,6 +41,9 @@ public class AppDbContext : DbContext
 		{
 			Database.ExecuteSqlRaw("ALTER TABLE GiaoDichs ADD COLUMN ViTienDenId INTEGER NULL REFERENCES ViTiens(Id) ON DELETE SET NULL;");
 		}
+		// Thông báo đẩy (Web Push)
+		Database.ExecuteSqlRaw("CREATE TABLE IF NOT EXISTS PushSubs (Id INTEGER PRIMARY KEY AUTOINCREMENT, TaiKhoanId INTEGER NOT NULL REFERENCES TaiKhoans(Id) ON DELETE CASCADE, Endpoint TEXT NOT NULL, P256dh TEXT NOT NULL, Auth TEXT NOT NULL, TaoLuc TEXT NOT NULL);");
+		Database.ExecuteSqlRaw("CREATE UNIQUE INDEX IF NOT EXISTS IX_PushSubs_Endpoint ON PushSubs (Endpoint);");
 		// Quỹ tiết kiệm: đánh dấu ví + mục tiêu
 		if (Database.SqlQueryRaw<int>("SELECT COUNT(*) AS Value FROM pragma_table_info('ViTiens') WHERE name = 'LaTietKiem'").Single() == 0)
 		{
@@ -63,6 +68,8 @@ public class AppDbContext : DbContext
 			.OnDelete(DeleteBehavior.SetNull);
 		b.Entity<TaiKhoan>().HasIndex(x => x.TenDangNhap).IsUnique();
 		b.Entity<RefreshToken>().HasIndex(x => x.TokenHash);
+		b.Entity<PushSub>().HasIndex(x => x.Endpoint).IsUnique();
+		b.Entity<PushSub>().HasOne<TaiKhoan>().WithMany().HasForeignKey(x => x.TaiKhoanId).OnDelete(DeleteBehavior.Cascade);
 		b.Entity<RefreshToken>().HasOne(x => x.TaiKhoan).WithMany()
 			.HasForeignKey(x => x.TaiKhoanId)
 			.OnDelete(DeleteBehavior.Cascade);

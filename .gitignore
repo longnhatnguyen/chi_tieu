@@ -13,3 +13,4 @@ recovered/
 # bản viết lại cũ (schema khác DB thật), giữ local để tham khảo
 src/ChiTieu.Web/
 tests/
+deploy/

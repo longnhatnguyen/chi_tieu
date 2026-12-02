@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace ChiTieu.Controllers;
 
-public class GiaoDichController(AppDbContext db) : Controller
+public class GiaoDichController(AppDbContext db, ChiTieu.Services.PushService push) : Controller
 {
     private IQueryable<GiaoDich> Loc(DateTime? tu, DateTime? den, int? danhMucId, LoaiGiaoDich? loai, string? q, int? thanhVienId, int? viTienId = null, string? sapXep = null)
     {
@@ -133,7 +133,8 @@ public class GiaoDichController(AppDbContext db) : Controller
             await NapDanhMuc(gd.DanhMucId);
             return View("Form", gd);
         }
-        if (gd.Id == 0)
+        var moi = gd.Id == 0;
+        if (moi)
         {
             db.GiaoDichs.Add(gd);
         }
@@ -142,8 +143,32 @@ public class GiaoDichController(AppDbContext db) : Controller
             db.GiaoDichs.Update(gd);
         }
         await db.SaveChangesAsync();
+        if (moi)
+        {
+            await BaoNguoiKhacAsync(gd, dm!);
+        }
         TempData["Msg"] = "Đã lưu giao dịch";
         return RedirectToAction("Index");
+    }
+
+    // Thông báo cho tài khoản còn lại: "Nhàn vừa thêm: -35K Ăn vặt · Coco matcha"
+    private async Task BaoNguoiKhacAsync(GiaoDich gd, DanhMuc dm)
+    {
+        var sub = User.FindFirst("sub")?.Value;
+        if (!int.TryParse(sub, out var uid)) return;
+        var ai = User.FindFirst("hoten")?.Value ?? User.Identity?.Name ?? "Ai đó";
+        string noiDung;
+        if (gd.Loai == LoaiGiaoDich.Chuyen)
+        {
+            var ten = await db.ViTiens.Where(x => x.Id == gd.ViTienId || x.Id == gd.ViTienDenId).ToDictionaryAsync(x => x.Id, x => x.Ten);
+            noiDung = $"⇄ {gd.SoTien.ToK()} {ten.GetValueOrDefault(gd.ViTienId ?? 0)} → {ten.GetValueOrDefault(gd.ViTienDenId ?? 0)}";
+        }
+        else
+        {
+            noiDung = $"{(gd.Loai == LoaiGiaoDich.Thu ? "+" : "-")}{gd.SoTien.ToK()} {dm.Ten}";
+        }
+        if (!string.IsNullOrWhiteSpace(gd.GhiChu)) noiDung += $" · {gd.GhiChu}";
+        await push.GuiNguoiKhacAsync(uid, $"{ai} vừa thêm giao dịch", noiDung, $"/GiaoDich/Edit/{gd.Id}");
     }
 
     [HttpPost]
