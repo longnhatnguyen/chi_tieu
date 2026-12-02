@@ -1,0 +1,112 @@
+@{
+    var ctrl = ViewContext.RouteData.Values["controller"]?.ToString();
+    var noNav = ViewData["NoNav"] is true;
+    var daDangNhap = User.Identity?.IsAuthenticated ?? false;
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <link rel="manifest" href="~/manifest.webmanifest" />
+    <meta name="theme-color" content="#0d6efd" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Chi tiêu" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="format-detection" content="telephone=no" />
+    <link rel="apple-touch-icon" href="~/icons/apple-touch-icon.png" />
+    <link rel="icon" type="image/png" href="~/icons/favicon-32.png" />
+    <title>@ViewData["Title"] - Sổ chi tiêu gia đình Nhật - Nhàn</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <nav class="navbar navbar-dark bg-primary sticky-top">
+        <div class="container-fluid px-2 px-md-3">
+            <a class="navbar-brand fw-semibold text-truncate" asp-controller="GiaoDich" asp-action="Index"><i class="bi bi-wallet2"></i> Sổ chi tiêu gia đình Nhật - Nhàn</a>
+            @if (daDangNhap && !noNav)
+            {
+                <div class="dropdown">
+                    <button class="btn btn-sm btn-outline-light dropdown-toggle text-truncate" style="max-width:140px" data-bs-toggle="dropdown">
+                        <i class="bi bi-person-circle"></i> @(User.FindFirst("hoten")?.Value ?? User.Identity?.Name)
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li><a class="dropdown-item" asp-controller="Account" asp-action="DoiMatKhau"><i class="bi bi-key"></i> Đổi mật khẩu</a></li>
+                        <li><hr class="dropdown-divider" /></li>
+                        <li>
+                            <form asp-controller="Account" asp-action="Logout" method="post">
+                                <button class="dropdown-item text-danger"><i class="bi bi-box-arrow-right"></i> Đăng xuất</button>
+                            </form>
+                        </li>
+                    </ul>
+                </div>
+            }
+        </div>
+    </nav>
+    <main class="container-fluid px-2 px-md-3 py-3 pb-5 mb-5">
+        @if (TempData["Msg"] is string msg) { <div class="alert alert-success py-2">@msg</div> }
+        @if (TempData["Err"] is string err) { <div class="alert alert-danger py-2">@err</div> }
+        @RenderBody()
+    </main>
+
+    @if (!noNav)
+    {
+    <a class="fab btn btn-primary rounded-circle shadow" asp-controller="GiaoDich" asp-action="Create" title="Thêm giao dịch"><i class="bi bi-plus-lg"></i></a>
+    <nav class="bottom-nav">
+        <a class="@Act("GiaoDich")" asp-controller="GiaoDich" asp-action="Index"><i class="bi bi-cart-plus"></i><span>Giao dịch</span></a>
+        <a class="@Act("Home")" asp-controller="Home" asp-action="Index"><i class="bi bi-bar-chart-line"></i><span>Thống kê</span></a>
+        <a class="@Act("TietKiem")" asp-controller="TietKiem" asp-action="Index"><i class="bi bi-piggy-bank"></i><span>Tiết kiệm</span></a>
+        <a class="@Act("PhanTich")" asp-controller="PhanTich" asp-action="Index"><i class="bi bi-table"></i><span>Phân tích</span></a>
+        <a class="@Act("DanhMuc", "ThanhVien", "ViTien", "TaiKhoan", "Account")" asp-controller="DanhMuc" asp-action="Index"><i class="bi bi-gear"></i><span>Cấu hình</span></a>
+    </nav>
+    }
+
+    <div id="loading" aria-hidden="true">
+        <div class="loading-bar"></div>
+        <div class="loading-box"><div class="spinner-border text-primary" role="status"></div><div class="mt-2 small text-muted">Đang tải...</div></div>
+    </div>
+    <script>
+        (function () {
+            const el = document.getElementById('loading');
+            const show = () => el.classList.add('show');
+            const hide = () => el.classList.remove('show');
+            // Safari iOS ngừng vẽ màn hình ngay khi bắt đầu chuyển trang.
+            // -> chặn lại, vẽ loading xong (2 frame) rồi mới chuyển trang.
+            const sauKhiVe = fn => requestAnimationFrame(() => requestAnimationFrame(fn));
+
+            document.addEventListener('click', e => {
+                const a = e.target.closest('a[href]');
+                if (!a || e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || a.target === '_blank') return;
+                const href = a.getAttribute('href');
+                if (href.startsWith('#') || href.startsWith('javascript:') || a.hasAttribute('download')) return;
+                e.preventDefault();
+                show();
+                sauKhiVe(() => { location.href = a.href; });
+            });
+            document.addEventListener('submit', e => {
+                if (e.defaultPrevented) return;
+                const form = e.target, btn = e.submitter;
+                // tải file CSV không chuyển trang -> không hiện loading
+                if (btn && (btn.getAttribute('formaction') || '').includes('ExportCsv')) return;
+                e.preventDefault();
+                show();
+                // giữ lại nút được bấm (formaction / name) vì form.submit() không gửi submitter
+                if (btn && btn.getAttribute('formaction')) form.action = btn.formAction;
+                if (btn && btn.name) { const h = document.createElement('input'); h.type = 'hidden'; h.name = btn.name; h.value = btn.value; form.appendChild(h); }
+                if (btn) btn.disabled = true; // chống bấm lưu 2 lần
+                sauKhiVe(() => form.submit());
+            });
+            // quay lại bằng nút Back (bfcache) -> tắt loading, bật lại nút
+            window.addEventListener('pageshow', () => { hide(); document.querySelectorAll('button[disabled]').forEach(b => b.disabled = false); });
+        })();
+    </script>
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>
+@{
+    string Act(params string[] c) => c.Contains(ctrl) ? "active" : "";
+}

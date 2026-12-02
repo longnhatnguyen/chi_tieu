@@ -1,0 +1,43 @@
+@model List<TaiKhoan>
+@{
+    ViewData["Title"] = "Tài khoản";
+    var soPhien = (Dictionary<int, int>)ViewBag.SoPhien;
+    int me = ViewBag.UserId;
+}
+<partial name="_CauHinhTabs" />
+<div class="card p-3 mb-3">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <h6 class="m-0">Tài khoản đăng nhập</h6>
+        <a asp-controller="Account" asp-action="DoiMatKhau" class="btn btn-sm btn-outline-primary"><i class="bi bi-key"></i> Đổi mật khẩu</a>
+    </div>
+    @foreach (var u in Model)
+    {
+        <div class="d-flex align-items-center gap-2 py-2 border-bottom">
+            <i class="bi bi-person-circle fs-4 text-secondary"></i>
+            <div class="flex-grow-1">
+                <div class="fw-semibold">@u.TenDangNhap @if (u.Id == me) { <span class="badge bg-primary">bạn</span> }</div>
+                <small class="text-muted">@u.HoTen · @soPhien.GetValueOrDefault(u.Id) thiết bị đang đăng nhập</small>
+            </div>
+            <form asp-action="ThuHoi" asp-route-id="@u.Id" method="post" onsubmit="return confirm('Đăng xuất tài khoản này khỏi mọi thiết bị?')">
+                <button class="btn btn-sm btn-link text-secondary" title="Đăng xuất mọi thiết bị"><i class="bi bi-box-arrow-right"></i></button>
+            </form>
+            @if (u.Id != me)
+            {
+                <form asp-action="Delete" asp-route-id="@u.Id" method="post" onsubmit="return confirm('Xoá tài khoản @u.TenDangNhap?')">
+                    <button class="btn btn-sm btn-link text-danger" title="Xoá"><i class="bi bi-trash"></i></button>
+                </form>
+            }
+        </div>
+    }
+</div>
+
+<div class="card p-3">
+    <h6 class="mb-3">Thêm tài khoản</h6>
+    <form asp-action="Create" method="post" class="row g-2">
+        <div class="col-6 col-md-3"><input name="TenDangNhap" class="form-control" placeholder="Tên đăng nhập" autocapitalize="none" required /></div>
+        <div class="col-6 col-md-3"><input name="HoTen" class="form-control" placeholder="Họ tên" /></div>
+        <div class="col-6 col-md-2"><input name="MatKhau" type="password" class="form-control" placeholder="Mật khẩu" autocomplete="new-password" required minlength="6" /></div>
+        <div class="col-6 col-md-2"><input name="NhapLai" type="password" class="form-control" placeholder="Nhập lại" autocomplete="new-password" required /></div>
+        <div class="col-12 col-md-2"><button class="btn btn-primary w-100"><i class="bi bi-plus"></i> Thêm</button></div>
+    </form>
+</div>

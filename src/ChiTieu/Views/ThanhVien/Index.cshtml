@@ -1,0 +1,27 @@
+@model List<ThanhVien>
+@{
+    ViewData["Title"] = "Thành viên";
+    var soGD = (Dictionary<int, int>)ViewBag.SoGD;
+}
+<partial name="_CauHinhTabs" />
+<div class="card p-3">
+    <h6 class="mb-3">Thành viên (người thu/chi)</h6>
+    <form asp-action="Save" method="post" class="d-flex gap-2 mb-3">
+        <input name="Ten" class="form-control" placeholder="Tên thành viên mới" required />
+        <button class="btn btn-primary text-nowrap"><i class="bi bi-plus"></i> Thêm</button>
+    </form>
+    @foreach (var tv in Model)
+    {
+        <div class="d-flex align-items-center gap-2 py-2 border-bottom">
+            <form asp-action="Save" method="post" class="d-flex gap-2 flex-grow-1">
+                <input type="hidden" name="Id" value="@tv.Id" />
+                <input name="Ten" value="@tv.Ten" class="form-control form-control-sm" required />
+                <button class="btn btn-sm btn-outline-primary" title="Lưu"><i class="bi bi-check-lg"></i></button>
+            </form>
+            <small class="text-muted text-nowrap">@soGD.GetValueOrDefault(tv.Id) GD</small>
+            <form asp-action="Delete" asp-route-id="@tv.Id" method="post" onsubmit="return confirm('Xoá thành viên? Giao dịch vẫn giữ nhưng bỏ trống người.')">
+                <button class="btn btn-sm btn-link text-danger"><i class="bi bi-trash"></i></button>
+            </form>
+        </div>
+    }
+</div>

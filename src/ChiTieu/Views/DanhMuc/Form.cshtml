@@ -1,0 +1,30 @@
+@model DanhMuc
+@{
+    ViewData["Title"] = Model.Id == 0 ? "Thêm danh mục" : "Sửa danh mục";
+}
+<div class="card p-3 mx-auto" style="max-width:480px">
+    <h5 class="mb-3">@ViewData["Title"]</h5>
+    <form asp-action="Save" method="post">
+        <input type="hidden" asp-for="Id" />
+        <div class="mb-3">
+            <label asp-for="Ten" class="form-label"></label>
+            <input asp-for="Ten" class="form-control" />
+            <span asp-validation-for="Ten" class="text-danger"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="Loai" class="form-label"></label>
+            <select asp-for="Loai" class="form-select">
+                <option value="Chi">Khoản chi</option>
+                <option value="Thu">Khoản thu</option>
+            </select>
+        </div>
+        <div class="mb-3">
+            <label asp-for="Mau" class="form-label"></label>
+            <input asp-for="Mau" type="color" class="form-control form-control-color" />
+        </div>
+        <div class="d-flex gap-2">
+            <button class="btn btn-primary flex-grow-1">Lưu</button>
+            <a asp-action="Index" class="btn btn-light">Huỷ</a>
+        </div>
+    </form>
+</div>

@@ -1,0 +1,16 @@
+@model GiaoDich
+@{
+    var phu = new[] { Model.DanhMuc?.Ten, Model.Ngay.ToString("dd/MM/yyyy"), Model.ThanhVien?.Ten,
+        Model.Loai == LoaiGiaoDich.Chuyen ? $"{Model.ViTien?.Ten} → {Model.ViTienDen?.Ten}" : Model.ViTien?.Ten }
+        .Where(s => !string.IsNullOrEmpty(s));
+}
+<a class="gd-item" asp-controller="GiaoDich" asp-action="Edit" asp-route-id="@Model.Id">
+    <div class="gd-icon" style="background:@(Model.DanhMuc?.Mau ?? "#999")">@(Model.DanhMuc?.Ten.Substring(0, 1))</div>
+    <div class="flex-grow-1 overflow-hidden">
+        <div class="fw-semibold text-truncate">@(!string.IsNullOrEmpty(Model.GhiChu) ? Model.GhiChu : Model.DanhMuc?.Ten)</div>
+        <small class="text-muted text-truncate d-block">@string.Join(" · ", phu)</small>
+    </div>
+    <div class="fw-bold text-nowrap @(Model.Loai switch { LoaiGiaoDich.Thu => "text-thu", LoaiGiaoDich.Chuyen => "text-secondary", _ => "text-chi" })">
+        @(Model.Loai switch { LoaiGiaoDich.Thu => "+", LoaiGiaoDich.Chuyen => "⇄ ", _ => "-" })@Model.SoTien.ToK()
+    </div>
+</a>

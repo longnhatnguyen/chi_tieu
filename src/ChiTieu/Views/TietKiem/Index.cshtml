@@ -1,0 +1,77 @@
+@using System.Globalization
+@model List<GiaoDich>
+@{
+    ViewData["Title"] = "Tiết kiệm";
+    int thang = ViewBag.Thang, nam = ViewBag.Nam;
+    var quy = (List<(ViTien Vi, decimal SoDu)>)ViewBag.Quy;
+    decimal gui = ViewBag.Gui, rut = ViewBag.Rut;
+    int viNguon = ViewBag.ViNguon;
+    var truoc = new DateTime(nam, thang, 1).AddMonths(-1);
+    var sau = new DateTime(nam, thang, 1).AddMonths(1);
+    var tong = quy.Sum(x => x.SoDu);
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <a class="btn btn-light" asp-action="Index" asp-route-thang="@truoc.Month" asp-route-nam="@truoc.Year"><i class="bi bi-chevron-left"></i></a>
+    <h5 class="m-0">Tháng @thang/@nam</h5>
+    <a class="btn btn-light" asp-action="Index" asp-route-thang="@sau.Month" asp-route-nam="@sau.Year"><i class="bi bi-chevron-right"></i></a>
+</div>
+
+<div class="row g-2 mb-3">
+    <div class="col-4"><div class="card p-3 stat"><div class="label">Đang có</div><div class="value text-primary">@tong.ToK()</div></div></div>
+    <div class="col-4"><div class="card p-3 stat"><div class="label">Gửi tháng này</div><div class="value text-thu">+@gui.ToK()</div></div></div>
+    <div class="col-4"><div class="card p-3 stat"><div class="label">Rút tháng này</div><div class="value text-chi">-@rut.ToK()</div></div></div>
+</div>
+
+<div class="row g-3">
+    <div class="col-md-6">
+        <div class="card p-3">
+            <h6 class="mb-3">Quỹ tiết kiệm</h6>
+            @foreach (var (vi, soDu) in quy)
+            {
+                var pt = vi.MucTieu > 0 ? Math.Min(100, soDu / vi.MucTieu.Value * 100) : (decimal?)null;
+                <div class="border rounded p-2 mb-2">
+                    <div class="d-flex justify-content-between align-items-baseline">
+                        <span class="fw-semibold"><i class="bi bi-piggy-bank"></i> @vi.Ten</span>
+                        <span class="fw-bold @(soDu < 0 ? "text-chi" : "text-primary")">@(soDu < 0 ? "-" : "")@Math.Abs(soDu).ToK()@(vi.MucTieu > 0 ? $" / {vi.MucTieu.Value.ToK()}" : "")</span>
+                    </div>
+                    @if (pt.HasValue)
+                    {
+                        <div class="progress my-1" style="height:8px" title="@pt.Value.ToString("0")%">
+                            <div class="progress-bar bg-success" style="width:@Math.Max(0, pt.Value).ToString("0", CultureInfo.InvariantCulture)%"></div>
+                        </div>
+                        <small class="text-muted">@pt.Value.ToString("0")% mục tiêu</small>
+                    }
+                    <div class="d-flex gap-2 mt-2">
+                        <a class="btn btn-sm btn-success flex-grow-1" asp-controller="GiaoDich" asp-action="Create" asp-route-loai="Chuyen" asp-route-tuVi="@(viNguon == 0 ? null : viNguon)" asp-route-denVi="@vi.Id" asp-route-ghiChu="Gửi tiết kiệm"><i class="bi bi-plus"></i> Gửi</a>
+                        <a class="btn btn-sm btn-outline-danger flex-grow-1" asp-controller="GiaoDich" asp-action="Create" asp-route-loai="Chuyen" asp-route-tuVi="@vi.Id" asp-route-denVi="@(viNguon == 0 ? null : viNguon)" asp-route-ghiChu="Rút tiết kiệm"><i class="bi bi-dash"></i> Rút</a>
+                        <button class="btn btn-sm btn-light" type="button" data-bs-toggle="collapse" data-bs-target="#sua@(vi.Id)" title="Sửa"><i class="bi bi-pencil"></i></button>
+                    </div>
+                    <div class="collapse mt-2" id="sua@(vi.Id)">
+                        <form asp-action="Save" method="post" class="d-flex gap-2">
+                            <input type="hidden" name="Id" value="@vi.Id" />
+                            <input name="Ten" value="@vi.Ten" class="form-control form-control-sm" required />
+                            <input name="MucTieu" type="number" step="any" min="0" value="@vi.MucTieu?.ToString("0.###", CultureInfo.InvariantCulture)" class="form-control form-control-sm" placeholder="Mục tiêu (K)" style="max-width:130px" />
+                            <button class="btn btn-sm btn-outline-primary" title="Lưu"><i class="bi bi-check-lg"></i></button>
+                        </form>
+                        <form asp-action="Delete" asp-route-id="@vi.Id" method="post" class="mt-1" onsubmit="return confirm('Xoá quỹ @vi.Ten?')">
+                            <button class="btn btn-sm btn-link text-danger p-0"><i class="bi bi-trash"></i> Xoá quỹ</button>
+                        </form>
+                    </div>
+                </div>
+            }
+            @if (!quy.Any()) { <p class="text-muted">Chưa có quỹ tiết kiệm nào.</p> }
+            <form asp-action="Save" method="post" class="d-flex gap-2 mt-2">
+                <input name="Ten" class="form-control" placeholder="Tên quỹ mới (vd Quỹ khẩn cấp)" required />
+                <input name="MucTieu" type="number" step="any" min="0" class="form-control" placeholder="Mục tiêu (K)" style="max-width:140px" />
+                <button class="btn btn-primary text-nowrap"><i class="bi bi-plus"></i> Thêm</button>
+            </form>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card p-3">
+            <h6 class="mb-2">Gửi / rút trong tháng</h6>
+            @foreach (var g in Model) { <partial name="_GiaoDichItem" model="g" /> }
+            @if (!Model.Any()) { <p class="text-muted m-0">Không có giao dịch.</p> }
+        </div>
+    </div>
+</div>

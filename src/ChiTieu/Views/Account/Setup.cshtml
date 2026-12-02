@@ -1,0 +1,37 @@
+@model TaoTaiKhoanVM
+@{
+    ViewData["Title"] = "Tạo tài khoản";
+    ViewData["NoNav"] = true;
+}
+<div class="auth-wrap">
+    <div class="card p-4 auth-card">
+        <div class="text-center mb-3">
+            <div class="auth-logo"><i class="bi bi-person-plus"></i></div>
+            <h5 class="mt-2 mb-0">Tạo tài khoản đầu tiên</h5>
+            <div class="text-muted small">Chưa có tài khoản nào. Tạo tài khoản để bắt đầu dùng app.</div>
+        </div>
+        <form asp-action="Setup" method="post">
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+            <div class="mb-3">
+                <label asp-for="TenDangNhap" class="form-label"></label>
+                <input asp-for="TenDangNhap" class="form-control" autocomplete="username" autocapitalize="none" autofocus />
+                <span asp-validation-for="TenDangNhap" class="text-danger small"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="HoTen" class="form-label"></label>
+                <input asp-for="HoTen" class="form-control" />
+            </div>
+            <div class="mb-3">
+                <label asp-for="MatKhau" class="form-label"></label>
+                <input asp-for="MatKhau" class="form-control" autocomplete="new-password" />
+                <span asp-validation-for="MatKhau" class="text-danger small"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="NhapLai" class="form-label"></label>
+                <input asp-for="NhapLai" class="form-control" autocomplete="new-password" />
+                <span asp-validation-for="NhapLai" class="text-danger small"></span>
+            </div>
+            <button class="btn btn-primary w-100">Tạo tài khoản và đăng nhập</button>
+        </form>
+    </div>
+</div>

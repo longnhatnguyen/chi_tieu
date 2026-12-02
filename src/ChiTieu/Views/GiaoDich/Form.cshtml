@@ -1,0 +1,109 @@
+@using System.Globalization
+@model GiaoDich
+@{
+    ViewData["Title"] = Model.Id == 0 ? "Thêm giao dịch" : "Sửa giao dịch";
+    var dms = (List<DanhMuc>)ViewBag.DanhMucs;
+}
+<div class="card p-3 mx-auto" style="max-width:560px">
+    <h5 class="mb-3">@ViewData["Title"]</h5>
+    <form asp-action="Save" method="post">
+        <input type="hidden" asp-for="Id" />
+        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+        <div class="btn-group w-100 mb-3" role="group">
+            <input type="radio" class="btn-check" name="loaiChon" id="lChi" value="0" checked="@(Model.Loai == LoaiGiaoDich.Chi)">
+            <label class="btn btn-outline-danger" for="lChi">Khoản chi</label>
+            <input type="radio" class="btn-check" name="loaiChon" id="lThu" value="1" checked="@(Model.Loai == LoaiGiaoDich.Thu)">
+            <label class="btn btn-outline-success" for="lThu">Khoản thu</label>
+            <input type="radio" class="btn-check" name="loaiChon" id="lChuyen" value="2" checked="@(Model.Loai == LoaiGiaoDich.Chuyen)">
+            <label class="btn btn-outline-secondary" for="lChuyen">Chuyển ví</label>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="SoTien" class="form-label"></label>
+            <input asp-for="SoTien" type="number" step="any" min="0" class="form-control form-control-lg" inputmode="numeric" autofocus value="@(Model.SoTien == 0 ? "" : Model.SoTien.ToString("0.###", CultureInfo.InvariantCulture))" />
+            <span asp-validation-for="SoTien" class="text-danger"></span>
+        </div>
+        <div class="mb-3" id="khoiDm">
+            <label asp-for="DanhMucId" class="form-label"></label>
+            <select asp-for="DanhMucId" class="form-select" id="dm">
+                <option value="0">-- Chọn --</option>
+                @foreach (var d in dms)
+                {
+                    <option value="@d.Id" data-loai="@((int)d.Loai)" selected="@(d.Id == Model.DanhMucId)">@d.Ten</option>
+                }
+            </select>
+            <span asp-validation-for="DanhMucId" class="text-danger"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="ThanhVienId" class="form-label"></label>
+            <select asp-for="ThanhVienId" class="form-select">
+                <option value="">-- Không chọn --</option>
+                @foreach (var tv in (List<ThanhVien>)ViewBag.ThanhViens)
+                {
+                    <option value="@tv.Id" selected="@(tv.Id == Model.ThanhVienId)">@tv.Ten</option>
+                }
+            </select>
+        </div>
+        <div class="mb-3">
+            <label asp-for="ViTienId" class="form-label" id="nhanVi">Ví tiền</label>
+            <select asp-for="ViTienId" class="form-select">
+                <option value="">-- Không chọn --</option>
+                @foreach (var v in (List<ViTien>)ViewBag.ViTiens)
+                {
+                    <option value="@v.Id" selected="@(v.Id == Model.ViTienId)">@v.Ten</option>
+                }
+            </select>
+            <span asp-validation-for="ViTienId" class="text-danger"></span>
+        </div>
+        <div class="mb-3" id="khoiViDen">
+            <label asp-for="ViTienDenId" class="form-label"></label>
+            <select asp-for="ViTienDenId" class="form-select">
+                <option value="">-- Chọn --</option>
+                @foreach (var v in (List<ViTien>)ViewBag.ViTiens)
+                {
+                    <option value="@v.Id" selected="@(v.Id == Model.ViTienDenId)">@v.Ten</option>
+                }
+            </select>
+            <span asp-validation-for="ViTienDenId" class="text-danger"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="Ngay" class="form-label"></label>
+            <input asp-for="Ngay" type="date" class="form-control" value="@Model.Ngay.ToString("yyyy-MM-dd")" />
+        </div>
+        <div class="mb-3">
+            <label asp-for="GhiChu" class="form-label">Tên giao dịch / ghi chú</label>
+            <textarea asp-for="GhiChu" class="form-control" rows="2"></textarea>
+        </div>
+        <div class="d-flex gap-2">
+            <button class="btn btn-primary flex-grow-1"><i class="bi bi-check-lg"></i> Lưu</button>
+            <a asp-action="Index" class="btn btn-light">Huỷ</a>
+        </div>
+    </form>
+    @if (Model.Id != 0)
+    {
+        <form asp-action="Delete" asp-route-id="@Model.Id" method="post" class="mt-2" onsubmit="return confirm('Xoá giao dịch này?')">
+            <button class="btn btn-outline-danger w-100"><i class="bi bi-trash"></i> Xoá</button>
+        </form>
+    }
+</div>
+
+@section Scripts {
+<script>
+    // lọc danh mục theo loại thu/chi
+    const dm = document.getElementById('dm');
+    function loc() {
+        const l = document.querySelector('[name=loaiChon]:checked').value;
+        [...dm.options].forEach(o => { if (o.dataset.loai !== undefined) o.hidden = o.dataset.loai !== l; });
+        if (dm.selectedOptions[0]?.hidden) dm.value = '0';
+        // chuyển ví: ẩn danh mục (tự chọn danh mục hệ thống), hiện ô "Đến ví"
+        const chuyen = l === '2';
+        document.getElementById('khoiDm').hidden = chuyen;
+        document.getElementById('khoiViDen').hidden = !chuyen;
+        document.getElementById('nhanVi').textContent = chuyen ? 'Từ ví' : 'Ví tiền';
+        if (chuyen) dm.value = [...dm.options].find(o => o.dataset.loai === '2')?.value ?? '0';
+    }
+    document.querySelectorAll('[name=loaiChon]').forEach(r => r.addEventListener('change', loc));
+    loc();
+</script>
+}

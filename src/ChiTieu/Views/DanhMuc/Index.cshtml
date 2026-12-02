@@ -1,0 +1,27 @@
+@model List<DanhMuc>
+@{
+    ViewData["Title"] = "Danh mục";
+    var soGD = (Dictionary<int, int>)ViewBag.SoGD;
+}
+<partial name="_CauHinhTabs" />
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h6 class="m-0">Danh mục thu/chi</h6>
+    <a asp-action="Create" class="btn btn-primary btn-sm"><i class="bi bi-plus"></i> Thêm</a>
+</div>
+@foreach (var nhom in Model.GroupBy(x => x.Loai))
+{
+    <div class="card p-3 mb-3">
+        <h6 class="@(nhom.Key == LoaiGiaoDich.Thu ? "text-thu" : "text-chi")">@(nhom.Key == LoaiGiaoDich.Thu ? "Khoản thu" : "Khoản chi")</h6>
+        @foreach (var d in nhom)
+        {
+            <div class="d-flex align-items-center py-2 border-bottom">
+                <span class="dot me-2" style="background:@d.Mau"></span>
+                <a asp-action="Edit" asp-route-id="@d.Id" class="flex-grow-1 text-decoration-none text-dark">@d.Ten</a>
+                <small class="text-muted me-2">@soGD[d.Id] GD</small>
+                <form asp-action="Delete" asp-route-id="@d.Id" method="post" onsubmit="return confirm('Xoá danh mục?')">
+                    <button class="btn btn-sm btn-link text-danger"><i class="bi bi-trash"></i></button>
+                </form>
+            </div>
+        }
+    </div>
+}

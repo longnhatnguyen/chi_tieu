@@ -1,0 +1,81 @@
+@model List<GiaoDich>
+@{
+    ViewData["Title"] = "Giao dịch";
+    var loai = ViewBag.Loai as LoaiGiaoDich?;
+    var thu = Model.Where(x => x.Loai == LoaiGiaoDich.Thu).Sum(x => x.SoTien);
+    var chi = Model.Where(x => x.Loai == LoaiGiaoDich.Chi).Sum(x => x.SoTien);
+    var sx = ViewBag.SapXep as string ?? "moi";
+    var dsSapXep = new[] { ("moi", "Mới nhất"), ("cu", "Cũ nhất"), ("nhieu", "Tiền nhiều nhất"), ("it", "Tiền ít nhất") };
+}
+<form method="get" id="loc" class="card p-2 p-md-3 mb-3">
+    <div class="row g-2">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <button type="button" class="btn btn-light" onclick="chonThang(-1)" title="Tháng trước"><i class="bi bi-chevron-left"></i></button>
+                <div class="position-relative">
+                    <h5 class="m-0" role="button" title="Chọn tháng" onclick="try { document.getElementById('thang').showPicker(); } catch { }">Tháng @(((DateTime)ViewBag.Tu).ToString("M/yyyy"))</h5>
+                    <input type="month" id="thang" class="position-absolute top-0 start-0 w-100 h-100 opacity-0" style="pointer-events:none" tabindex="-1" value="@(((DateTime)ViewBag.Tu).ToString("yyyy-MM"))" onchange="chonThang(0)" />
+                </div>
+                <button type="button" class="btn btn-light" onclick="chonThang(1)" title="Tháng sau"><i class="bi bi-chevron-right"></i></button>
+            </div>
+        </div>
+        <div class="col-6 col-md-4 col-xl"><input type="date" name="tu" class="form-control" value="@(((DateTime)ViewBag.Tu).ToString("yyyy-MM-dd"))" /></div>
+        <div class="col-6 col-md-4 col-xl"><input type="date" name="den" class="form-control" value="@(((DateTime)ViewBag.Den).ToString("yyyy-MM-dd"))" /></div>
+        <div class="col-6 col-md-4 col-xl">
+            <select name="loai" class="form-select">
+                <option value="">Tất cả</option>
+                <option value="Chi" selected="@(loai == LoaiGiaoDich.Chi)">Chi</option>
+                <option value="Thu" selected="@(loai == LoaiGiaoDich.Thu)">Thu</option>
+            </select>
+        </div>
+        <div class="col-6 col-md-4 col-xl">
+            <select name="danhMucId" class="form-select" asp-items="ViewBag.DanhMucs"><option value="">Mọi danh mục</option></select>
+        </div>
+        <div class="col-6 col-md-4 col-xl">
+            <select name="thanhVienId" class="form-select" asp-items="ViewBag.ThanhViens"><option value="">Mọi người</option></select>
+        </div>
+        <div class="col-6 col-md-4 col-xl">
+            <select name="viTienId" class="form-select" asp-items="ViewBag.ViTiens"><option value="">Mọi loại tiền</option></select>
+        </div>
+        <div class="col-6 col-md-4 col-xl"><input name="q" class="form-control" placeholder="Tìm tên giao dịch" value="@ViewBag.Q" /></div>
+        <div class="col-12 col-md-4 col-xl-auto d-flex gap-1">
+            <button class="btn btn-primary flex-grow-1 text-nowrap"><i class="bi bi-funnel"></i> Lọc</button>
+            <button class="btn btn-outline-secondary" formaction="@Url.Action("ExportCsv")" title="Xuất CSV"><i class="bi bi-download"></i></button>
+        </div>
+    </div>
+</form>
+
+<div class="card p-3">
+    <div class="d-flex justify-content-between align-items-center gap-2 mb-2 flex-wrap">
+        <div>
+            <span>@Model.Count giao dịch</span>
+            <small class="ms-1"><span class="text-thu">+@thu.ToK()</span> / <span class="text-chi">-@chi.ToK()</span></small>
+        </div>
+        <div class="d-flex align-items-center gap-1">
+            <i class="bi bi-sort-down text-muted"></i>
+            <select name="sapXep" form="loc" class="form-select form-select-sm w-auto" onchange="this.form.requestSubmit ? this.form.requestSubmit() : this.form.submit()">
+                @foreach (var (v, t) in dsSapXep)
+                {
+                    <option value="@v" selected="@(v == sx)">@t</option>
+                }
+            </select>
+        </div>
+    </div>
+    @foreach (var g in Model) { <partial name="_GiaoDichItem" model="g" /> }
+    @if (!Model.Any()) { <p class="text-muted m-0">Không có giao dịch.</p> }
+</div>
+
+<script>
+    function chonThang(buoc) {
+        const o = document.getElementById('thang');
+        if (!o.value) return;
+        let [y, m] = o.value.split('-').map(Number);
+        m += buoc;
+        if (m < 1) { m = 12; y--; } else if (m > 12) { m = 1; y++; }
+        const p = n => String(n).padStart(2, '0');
+        const f = document.getElementById('loc');
+        f.tu.value = `${y}-${p(m)}-01`;
+        f.den.value = `${y}-${p(m)}-${p(new Date(y, m, 0).getDate())}`;
+        f.requestSubmit ? f.requestSubmit() : f.submit();
+    }
+</script>

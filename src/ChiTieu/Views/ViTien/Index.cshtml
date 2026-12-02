@@ -1,0 +1,32 @@
+@model List<ViTien>
+@{
+    ViewData["Title"] = "Ví tiền";
+    var soGD = (Dictionary<int, int>)ViewBag.SoGD;
+    var soDu = (Dictionary<int, decimal>)ViewBag.SoDu;
+}
+<partial name="_CauHinhTabs" />
+<div class="card p-3">
+    <h6 class="mb-1">Ví tiền</h6>
+    <p class="small text-muted mb-3">Số dư = thu vào − chi ra + chuyển đến − chuyển đi (chỉ tính giao dịch có chọn ví).</p>
+    <form asp-action="Save" method="post" class="d-flex gap-2 mb-3">
+        <input name="Ten" class="form-control" placeholder="Tên ví mới" required />
+        <button class="btn btn-primary text-nowrap"><i class="bi bi-plus"></i> Thêm</button>
+    </form>
+    @foreach (var tv in Model)
+    {
+        <div class="d-flex align-items-center gap-2 py-2 border-bottom">
+            <form asp-action="Save" method="post" class="d-flex gap-2 flex-grow-1">
+                <input type="hidden" name="Id" value="@tv.Id" />
+                <input name="Ten" value="@tv.Ten" class="form-control form-control-sm" required />
+                <button class="btn btn-sm btn-outline-primary" title="Lưu"><i class="bi bi-check-lg"></i></button>
+            </form>
+            <div class="text-end text-nowrap">
+                <div class="fw-semibold @(soDu[tv.Id] < 0 ? "text-chi" : "text-thu")">@(soDu[tv.Id] < 0 ? "-" : "")@Math.Abs(soDu[tv.Id]).ToK()</div>
+                <small class="text-muted">@soGD.GetValueOrDefault(tv.Id) GD</small>
+            </div>
+            <form asp-action="Delete" asp-route-id="@tv.Id" method="post" onsubmit="return confirm('Xoá ví? Giao dịch vẫn giữ nhưng bỏ trống ví.')">
+                <button class="btn btn-sm btn-link text-danger"><i class="bi bi-trash"></i></button>
+            </form>
+        </div>
+    }
+</div>

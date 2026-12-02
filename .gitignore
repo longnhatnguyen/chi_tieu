@@ -1,0 +1,15 @@
+bin/
+obj/
+.vs/
+*.user
+# dữ liệu & khoá: không bao giờ commit
+*.db
+*.db-*
+*.db.bak*
+keys/
+jwt.key
+# bản dịch ngược + DB sao lưu lấy từ server
+recovered/
+# bản viết lại cũ (schema khác DB thật), giữ local để tham khảo
+src/ChiTieu.Web/
+tests/

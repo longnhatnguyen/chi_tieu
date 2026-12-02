@@ -1,0 +1,112 @@
+@model DashboardVM
+@{
+    ViewData["Title"] = "Tổng quan";
+    var truoc = new DateTime(Model.Nam, Model.Thang, 1).AddMonths(-1);
+    var sau = new DateTime(Model.Nam, Model.Thang, 1).AddMonths(1);
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <a class="btn btn-light" asp-action="Index" asp-route-thang="@truoc.Month" asp-route-nam="@truoc.Year"><i class="bi bi-chevron-left"></i></a>
+    <h5 class="m-0">Tháng @Model.Thang/@Model.Nam</h5>
+    <a class="btn btn-light" asp-action="Index" asp-route-thang="@sau.Month" asp-route-nam="@sau.Year"><i class="bi bi-chevron-right"></i></a>
+</div>
+
+<div class="row g-2 mb-3">
+    <div class="col-4"><div class="card p-3 stat"><div class="label">Thu</div><div class="value text-thu">@Model.TongThu.ToK()</div></div></div>
+    <div class="col-4"><div class="card p-3 stat"><div class="label">Chi</div><div class="value text-chi">@Model.TongChi.ToK()</div></div></div>
+    <div class="col-4"><div class="card p-3 stat"><div class="label">Số dư</div><div class="value @(Model.SoDu >= 0 ? "text-thu" : "text-chi")">@Model.SoDu.ToK()</div></div></div>
+</div>
+
+@if (Model.QuyUng.Any())
+{
+    <div class="card p-3 mb-3">
+        <h6 class="mb-2">Quỹ tạm ứng</h6>
+        <div class="row g-2">
+            @foreach (var (vi, daUng, daChi, conLai) in Model.QuyUng)
+            {
+                <div class="col-12 col-md-6 col-xl">
+                    <a class="d-block border rounded p-2 text-decoration-none stat" asp-controller="GiaoDich" asp-action="Index" asp-route-viTienId="@vi.Id"
+                       asp-route-tu="@(new DateTime(Model.Nam, Model.Thang, 1).ToString("yyyy-MM-dd"))">
+                        <div class="d-flex justify-content-between align-items-baseline">
+                            <div class="label text-truncate"><i class="bi bi-wallet2"></i> @vi.Ten</div>
+                            <div class="value fs-5 @(conLai < 0 ? "text-chi" : "text-thu")" title="Còn lại">@(conLai < 0 ? "-" : "")@Math.Abs(conLai).ToK()</div>
+                        </div>
+                        <div class="progress my-1" style="height:6px"><div class="progress-bar bg-danger" style="width:@(daUng == 0 ? 100 : Math.Min(100, daChi / daUng * 100).ToString("0", System.Globalization.CultureInfo.InvariantCulture))%"></div></div>
+                        <small class="text-muted">Đã ứng @daUng.ToK() · đã chi @daChi.ToK()</small>
+                    </a>
+                </div>
+            }
+        </div>
+    </div>
+}
+
+<div class="row g-3">
+    <div class="col-md-5">
+        <div class="card p-3 h-100">
+            <h6>Chi theo danh mục</h6>
+            @if (Model.ChiTheoDanhMuc.Any())
+            {
+                <div class="chart-pie"><canvas id="pie"></canvas></div>
+                <ul class="list-unstyled mt-3 mb-0" id="dsDanhMuc">
+                    @foreach (var (c, i) in Model.ChiTheoDanhMuc.Select((c, i) => (c, i)))
+                    {
+                        <li class="d-flex justify-content-between py-1 dm-item" role="button" data-i="@i" data-tien="@c.Tien.ToString(System.Globalization.CultureInfo.InvariantCulture)" title="Bấm để ẩn/hiện">
+                            <span><span class="dot me-2" style="background:@c.Mau"></span>@c.Ten</span>
+                            <span>@c.Tien.ToK() <small class="text-muted">(<span class="pct">@((c.Tien / Model.TongChi * 100).ToString("0"))</span>%)</small></span>
+                        </li>
+                    }
+                </ul>
+            }
+            else { <p class="text-muted">Chưa có khoản chi.</p> }
+        </div>
+    </div>
+    <div class="col-md-7">
+        <div class="card p-3 mb-3">
+            <h6>Thu chi theo ngày</h6>
+            <div class="chart-bar"><canvas id="bar"></canvas></div>
+        </div>
+        <div class="card p-3">
+            <div class="d-flex justify-content-between"><h6>Gần đây</h6><a asp-controller="GiaoDich" asp-action="Index">Xem tất cả</a></div>
+            @foreach (var g in Model.GanDay) { <partial name="_GiaoDichItem" model="g" /> }
+            @if (!Model.GanDay.Any()) { <p class="text-muted m-0">Chưa có giao dịch.</p> }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+    const pie = document.getElementById('pie');
+    const pieChart = pie ? new Chart(pie, {
+        type: 'doughnut',
+        data: {
+            labels: @Json.Serialize(Model.ChiTheoDanhMuc.Select(x => x.Ten)),
+            datasets: [{ data: @Json.Serialize(Model.ChiTheoDanhMuc.Select(x => x.Tien)),
+                         backgroundColor: @Json.Serialize(Model.ChiTheoDanhMuc.Select(x => x.Mau)) }]
+        },
+        options: { maintainAspectRatio: false, cutout: '60%', onClick: (e, els) => { if (els.length) toggleDm(els[0].index); },
+                   onHover: (e, els) => { e.native.target.style.cursor = els.length ? 'pointer' : 'default'; },
+                   plugins: { legend: { display: false } } }
+    }) : null;
+    function toggleDm(i) {
+        const li = document.querySelector(`#dsDanhMuc .dm-item[data-i="${i}"]`);
+        pieChart.toggleDataVisibility(i);
+        pieChart.update();
+        li.classList.toggle('dm-off');
+        const ds = [...document.querySelectorAll('#dsDanhMuc .dm-item')];
+        const tong = ds.filter(x => !x.classList.contains('dm-off')).reduce((t, x) => t + +x.dataset.tien, 0);
+        ds.forEach(x => x.querySelector('.pct').textContent = x.classList.contains('dm-off') || !tong ? '-' : Math.round(x.dataset.tien / tong * 100));
+    }
+    document.querySelectorAll('#dsDanhMuc .dm-item').forEach(li => li.addEventListener('click', () => toggleDm(+li.dataset.i)));
+    new Chart(document.getElementById('bar'), {
+        type: 'bar',
+        data: {
+            labels: @Json.Serialize(Model.TheoNgay.Select(x => x.Ngay)),
+            datasets: [
+                { label: 'Thu', data: @Json.Serialize(Model.TheoNgay.Select(x => x.Thu)), backgroundColor: '#198754' },
+                { label: 'Chi', data: @Json.Serialize(Model.TheoNgay.Select(x => x.Chi)), backgroundColor: '#dc3545' }
+            ]
+        },
+        options: { maintainAspectRatio: false, scales: { y: { ticks: { callback: v => v.toLocaleString('vi-VN') + 'K' } } } }
+    });
+</script>
+}

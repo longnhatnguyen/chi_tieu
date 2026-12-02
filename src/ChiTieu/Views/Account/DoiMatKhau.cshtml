@@ -1,0 +1,29 @@
+@model DoiMatKhauVM
+@{
+    ViewData["Title"] = "Đổi mật khẩu";
+}
+<partial name="_CauHinhTabs" />
+<div class="card p-3" style="max-width:480px">
+    <h6 class="mb-3">Đổi mật khẩu</h6>
+    <form asp-action="DoiMatKhau" method="post">
+        <div class="mb-3">
+            <label asp-for="MatKhauCu" class="form-label"></label>
+            <input asp-for="MatKhauCu" class="form-control" autocomplete="current-password" />
+            <span asp-validation-for="MatKhauCu" class="text-danger small"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="MatKhauMoi" class="form-label"></label>
+            <input asp-for="MatKhauMoi" class="form-control" autocomplete="new-password" />
+            <span asp-validation-for="MatKhauMoi" class="text-danger small"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="NhapLai" class="form-label"></label>
+            <input asp-for="NhapLai" class="form-control" autocomplete="new-password" />
+            <span asp-validation-for="NhapLai" class="text-danger small"></span>
+        </div>
+        <div class="d-flex gap-2">
+            <button class="btn btn-primary flex-grow-1">Lưu</button>
+            <a asp-controller="TaiKhoan" asp-action="Index" class="btn btn-light">Huỷ</a>
+        </div>
+    </form>
+</div>
